@@ -1,30 +1,24 @@
-def validate_click_settings(interval, duration):
-    """
-    Validates user input parameters for the autoclicker loop.
-    """
-    if not isinstance(interval, (int, float)) or not isinstance(duration, (int, float)):
-        return False, "Input parameters must be numeric"
-    
-    if interval < 0.01:
-        return False, "Interval too low, must be at least 0.01 seconds"
-        
-    if duration < 0:
-        return False, "Duration cannot be negative"
-        
-    return True, "Success"
+import time
+import random
+from typing import Tuple
 
-def process_input_validation(raw_interval, raw_duration):
-    """
-    Interface to parse and validate autoclicker parameters.
-    """
-    try:
-        interval = float(raw_interval)
-        duration = float(raw_duration)
-    except (ValueError, TypeError):
-        return None, "Invalid numeric input format"
-        
-    is_valid, message = validate_click_settings(interval, duration)
-    if not is_valid:
-        return None, message
-        
-    return (interval, duration), "Valid settings initialized"
+def get_random_delay(min_ms: int, max_ms: int) -> float:
+    """Calculates a random delay between min and max milliseconds."""
+    return random.uniform(min_ms, max_ms) / 1000.0
+
+def sleep_jitter(base_delay: float, jitter_percentage: float = 0.1) -> None:
+    """Adds a small random variation to the sleep time to mimic human behavior."""
+    variation = base_delay * jitter_percentage
+    sleep_time = base_delay + random.uniform(-variation, variation)
+    time.sleep(max(0, sleep_time))
+
+def validate_coordinates(x: int, y: int, screen_size: Tuple[int, int]) -> bool:
+    """Ensures coordinates are within the screen boundaries."""
+    width, height = screen_size
+    return 0 <= x < width and 0 <= y < height
+
+def format_runtime(seconds: float) -> str:
+    """Formats duration into a readable h:m:s string."""
+    m, s = divmod(int(seconds), 60)
+    h, m = divmod(m, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}"
