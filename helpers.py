@@ -1,24 +1,33 @@
 import time
-import random
-from typing import Tuple
+import pyautogui
+import logging
 
-def get_random_delay(min_ms: int, max_ms: int) -> float:
-    """Calculates a random delay between min and max milliseconds."""
-    return random.uniform(min_ms, max_ms) / 1000.0
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger('python-utils-12')
 
-def sleep_jitter(base_delay: float, jitter_percentage: float = 0.1) -> None:
-    """Adds a small random variation to the sleep time to mimic human behavior."""
-    variation = base_delay * jitter_percentage
-    sleep_time = base_delay + random.uniform(-variation, variation)
-    time.sleep(max(0, sleep_time))
+def safe_click(x: int, y: int, interval: float = 0.1):
+    """Perform mouse click with boundary checks and delay."""
+    screen_w, screen_h = pyautogui.size()
+    if 0 <= x <= screen_w and 0 <= y <= screen_h:
+        pyautogui.moveTo(x, y)
+        pyautogui.click()
+        time.sleep(interval)
+    else:
+        logger.warning(f"Coordinates ({x}, {y}) out of screen bounds")
 
-def validate_coordinates(x: int, y: int, screen_size: Tuple[int, int]) -> bool:
-    """Ensures coordinates are within the screen boundaries."""
-    width, height = screen_size
-    return 0 <= x < width and 0 <= y < height
+def get_mouse_position() -> tuple:
+    """Return current mouse X, Y coordinates."""
+    return pyautogui.position()
 
-def format_runtime(seconds: float) -> str:
-    """Formats duration into a readable h:m:s string."""
-    m, s = divmod(int(seconds), 60)
-    h, m = divmod(m, 60)
-    return f"{h:02d}:{m:02d}:{s:02d}"
+def batch_click(points: list, delay: float = 0.5):
+    """Execute clicks on a sequence of coordinates."""
+    for x, y in points:
+        safe_click(x, y)
+        time.sleep(delay)
+
+def countdown(seconds: int):
+    """Blocking sleep with console notification."""
+    for i in range(seconds, 0, -1):
+        print(f"Starting in {i}...", end='\r')
+        time.sleep(1)
+    print("Starting now!         ")
