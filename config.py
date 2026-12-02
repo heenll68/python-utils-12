@@ -1,35 +1,31 @@
 import json
 import os
+from typing import Any, Dict
 
 DEFAULT_CONFIG = {
     "interval": 0.1,
     "button": "left",
-    "repeat": 0,
-    "hotkey": "f6"
+    "repeat": 100,
+    "auto_start": False
 }
 
-def load_config(filepath: str) -> dict:
-    """Loads configuration from json file or returns defaults."""
+def load_config(filepath: str = "config.json") -> Dict[str, Any]:
+    """Loads configuration from disk or returns defaults."""
     if not os.path.exists(filepath):
-        save_config(filepath, DEFAULT_CONFIG)
         return DEFAULT_CONFIG
 
     try:
-        with open(filepath, 'r') as f:
-            config = json.load(f)
-            return {**DEFAULT_CONFIG, **config}
+        with open(filepath, "r") as f:
+            user_config = json.load(f)
+            # Merge user config with defaults
+            return {**DEFAULT_CONFIG, **user_config}
     except (json.JSONDecodeError, IOError):
         return DEFAULT_CONFIG
 
-def save_config(filepath: str, config: dict) -> None:
-    """Saves current configuration state to disk."""
+def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
+    """Persists current configuration state to disk."""
     try:
-        with open(filepath, 'w') as f:
+        with open(filepath, "w") as f:
             json.dump(config, f, indent=4)
     except IOError as e:
         print(f"Failed to save configuration: {e}")
-
-if __name__ == "__main__":
-    # Example usage
-    cfg = load_config("config.json")
-    print(f"Loaded interval: {cfg['interval']}")
