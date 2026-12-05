@@ -1,35 +1,30 @@
 import logging
-from logging.handlers import RotatingFileHandler
 import os
+from datetime import datetime
 
-def setup_logger(name: str = 'autoclicker', log_file: str = 'app.log'):
-    """
-    Configures a rotating file logger for the autoclicker process.
-    """
-    logger = logging.getLogger(name)
+def setup_clicker_logger(log_dir: str = 'logs') -> logging.Logger:
+    """Configures file-based logging for autoclicker sessions."""
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
+
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    log_file = os.path.join(log_dir, f'clicker_{timestamp}.log')
+
+    logger = logging.getLogger('autoclicker')
     logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if setup is called multiple times
-    if logger.hasHandlers():
-        return logger
+    formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 
-    # Create formatter
-    formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
+    file_handler = logging.FileHandler(log_file)
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
 
-    # Rotating file handler: 1MB per file, keep 3 backups
-    handler = RotatingFileHandler(
-        log_file, 
-        maxBytes=1*1024*1024, 
-        backupCount=3
-    )
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
-
-    # Console output for debugging
-    console = logging.StreamHandler()
-    console.setFormatter(formatter)
-    logger.addHandler(console)
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
 
     return logger
+
+def log_click_event(logger: logging.Logger, x: int, y: int, button: str) -> None:
+    """Records specific mouse click coordinates to the logger."""
+    logger.info(f'Click performed at ({x}, {y}) using {button} button')
