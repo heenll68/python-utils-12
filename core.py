@@ -1,43 +1,30 @@
 import time
-import threading
-from typing import Callable
+import pyautogui
+import random
+from typing import Tuple
 
-class ClickEngine:
-    """Optimized execution loop for high-frequency input simulation."""
-    def __init__(self, interval: float, action: Callable):
-        self.interval = interval
-        self.action = action
-        self._running = False
-        self._thread = None
+def perform_random_click(x: int, y: int, jitter: int = 5) -> None:
+    """Performs a click with minor positional randomization."""
+    target_x = x + random.randint(-jitter, jitter)
+    target_y = y + random.randint(-jitter, jitter)
+    pyautogui.click(x=target_x, y=target_y)
 
-    def _run_loop(self):
-        """Executes action with minimal latency overhead."""
-        # Pre-cache interval for micro-optimization
-        delta = self.interval
-        last_time = time.perf_counter()
+def humanized_sleep(min_sec: float, max_sec: float) -> None:
+    """Sleeps for a random duration to mimic human behavior."""
+    time.sleep(random.uniform(min_sec, max_sec))
 
-        while self._running:
-            self.action()
-            
-            # Calculate precise sleep duration to combat drift
-            elapsed = time.perf_counter() - last_time
-            sleep_time = delta - elapsed
-            
-            if sleep_time > 0:
-                time.sleep(sleep_time)
-            
-            last_time = time.perf_counter()
+def get_screen_center() -> Tuple[int, int]:
+    """Calculates the center coordinates of the primary display."""
+    width, height = pyautogui.size()
+    return width // 2, height // 2
 
-    def start(self):
-        """Initiates processing thread with thread-safe toggle."""
-        if not self._running:
-            self._running = True
-            self._thread = threading.Thread(target=self._run_loop, daemon=True)
-            self._thread.start()
+def safe_move_and_click(x: int, y: int, duration: float = 0.2) -> None:
+    """Moves mouse to coordinates and clicks with duration delay."""
+    pyautogui.moveTo(x, y, duration=duration, tween=pyautogui.easeInOutQuad)
+    pyautogui.click()
 
-    def stop(self):
-        """Terminates the execution loop."""
-        self._running = False
-        if self._thread:
-            self._thread.join()
-            self._thread = None
+if __name__ == '__main__':
+    # Example usage pattern
+    cx, cy = get_screen_center()
+    perform_random_click(cx, cy)
+    humanized_sleep(0.5, 1.5)
