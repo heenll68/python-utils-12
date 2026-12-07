@@ -1,23 +1,36 @@
-from typing import Final
+import sys
 
-# Timing constraints for click intervals
-MIN_INTERVAL: Final[float] = 0.01
-MAX_INTERVAL: Final[float] = 60.0
-DEFAULT_INTERVAL: Final[float] = 0.1
+# Mouse action constants
+MOUSE_LEFT = 'left'
+MOUSE_RIGHT = 'right'
+MOUSE_MIDDLE = 'middle'
 
-# Keyboard and mouse constants
-CLICK_BUTTON_LEFT: Final[str] = "left"
-CLICK_BUTTON_RIGHT: Final[str] = "right"
-CLICK_BUTTON_MIDDLE: Final[str] = "middle"
+# Timing and bounds constants
+DEFAULT_INTERVAL = 0.1  # seconds
+MIN_INTERVAL = 0.001
+MAX_INTERVAL = 60.0
 
-# Application state defaults
-DEFAULT_STOP_KEY: Final[str] = "f8"
-MAX_CLICK_LIMIT: Final[int] = 1_000_000
+# Key constants for hotkeys
+HOTKEY_STOP = 'f9'
+HOTKEY_START = 'f8'
 
-# UI layout dimensions
-WINDOW_WIDTH: Final[int] = 400
-WINDOW_HEIGHT: Final[int] = 300
+# OS-specific identifiers
+IS_WINDOWS = sys.platform == 'win32'
+IS_MAC = sys.platform == 'darwin'
+IS_LINUX = sys.platform.startswith('linux')
 
-def get_valid_buttons() -> list[str]:
-    """Returns the list of supported mouse button strings."""
-    return [CLICK_BUTTON_LEFT, CLICK_BUTTON_RIGHT, CLICK_BUTTON_MIDDLE]
+# Default click patterns
+SINGLE_CLICK = 1
+DOUBLE_CLICK = 2
+
+# Error and exit codes
+ERR_INVALID_CONFIG = 100
+ERR_PERMISSION_DENIED = 101
+
+def get_version():
+    """Return application version string."""
+    return "1.2.0"
+
+def is_platform_supported():
+    """Check if current OS is supported by the engine."""
+    return IS_WINDOWS or IS_MAC or IS_LINUX
