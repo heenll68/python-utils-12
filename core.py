@@ -2,41 +2,39 @@ import time
 import threading
 from typing import Callable
 
-class ClickerCore:
-    """High-performance click simulation with optimized loop cycles."""
+class ClickProcessor:
+    """Optimized click engine using low-latency timing loops."""
     
-    def __init__(self, interval: float = 0.01):
-        self.interval = interval
-        self.running = False
-        self._lock = threading.Lock()
+    def __init__(self, interval_ms: int = 10):
+        self.interval = interval_ms / 1000.0
+        self._running = False
+        self._thread = None
 
-    def start_loop(self, action_func: Callable[[], None]) -> None:
-        """Executes click actions using a high-precision timed loop."""
-        self.running = True
-        last_time = time.perf_counter()
-        
-        while self.running:
-            current_time = time.perf_counter()
-            elapsed = current_time - last_time
-            
-            if elapsed >= self.interval:
-                action_func()
-                last_time = current_time
-            else:
-                # Yield CPU slightly to prevent thermal throttling
-                time.sleep(max(0, self.interval - elapsed) * 0.5)
+    def _run_loop(self, action: Callable):
+        """High-precision timing loop with drift compensation."""
+        next_time = time.perf_counter()
+        while self._running:
+            action()
+            next_time += self.interval
+            sleep_duration = next_time - time.perf_counter()
+            if sleep_duration > 0:
+                time.sleep(sleep_duration)
 
-    def stop(self) -> None:
-        """Graceful shutdown of the simulation thread."""
-        with self._lock:
-            self.running = False
+    def start(self, action: Callable):
+        """Initializes the execution thread."""
+        if not self._running:
+            self._running = True
+            self._thread = threading.Thread(target=self._run_loop, args=(action,), daemon=True)
+            self._thread.start()
+
+    def stop(self):
+        """Gracefully halts execution."""
+        self._running = False
+        if self._thread:
+            self._thread.join()
 
 if __name__ == '__main__':
-    # Example usage for performance validation
-    def dummy_click():
-        pass
-
-    engine = ClickerCore(interval=0.005)
-    thread = threading.Thread(target=engine.start_loop, args=(dummy_click,))
-    thread.daemon = True
-    thread.start()
+    processor = ClickProcessor(interval_ms=50)
+    processor.start(lambda: print("click"))
+    time.sleep(1)
+    processor.stop()
