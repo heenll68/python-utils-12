@@ -1,37 +1,20 @@
-import functools
-import time
+from typing import Union, Tuple
 
-# Cache for repetitive click validation results to reduce overhead
-_validation_cache = {}
+def validate_coordinates(x: int, y: int) -> bool:
+    """Verify that screen coordinates are non-negative integers."""
+    return isinstance(x, int) and isinstance(y, int) and x >= 0 and y >= 0
 
-@functools.lru_cache(maxsize=128)
-def validate_click_interval(interval: float) -> bool:
-    """Validates the requested click interval against safety limits."""
-    # Enforce a minimum delay to prevent system instability
-    min_interval = 0.001
-    return interval >= min_interval
+def validate_interval(interval: float) -> bool:
+    """Ensure click interval is a positive floating point number."""
+    return isinstance(interval, (int, float)) and interval > 0
 
-def throttled_validator(func):
-    """Decorator for rate-limiting validation checks in high-frequency loops."""
-    last_called = 0
-    threshold = 0.05
+def validate_button(button: str) -> bool:
+    """Validate mouse button input strings."""
+    valid_buttons: Tuple[str, ...] = ('left', 'right', 'middle')
+    return button.lower() in valid_buttons
 
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        nonlocal last_called
-        current_time = time.perf_counter()
-        if current_time - last_called > threshold:
-            last_called = current_time
-            return func(*args, **kwargs)
-        return True
-    return wrapper
-
-@throttled_validator
-def is_input_device_responsive() -> bool:
-    """Checks hardware status with forced execution delay."""
-    # Simulating driver readiness check
-    return True
-
-def validate_coordinate_range(x: int, y: int, screen_width: int, screen_height: int) -> bool:
-    """Boundary verification for input coordinates."""
-    return 0 <= x < screen_width and 0 <= y < screen_height
+def sanitize_input(value: Union[int, float, str]) -> Union[int, float, str]:
+    """Clean and normalize configuration input values."""
+    if isinstance(value, str):
+        return value.strip().lower()
+    return value
