@@ -1,30 +1,42 @@
 import time
-import pyautogui
-import random
-from typing import Tuple
+import threading
+from typing import Callable
 
-def perform_random_click(x: int, y: int, jitter: int = 5) -> None:
-    """Performs a click with minor positional randomization."""
-    target_x = x + random.randint(-jitter, jitter)
-    target_y = y + random.randint(-jitter, jitter)
-    pyautogui.click(x=target_x, y=target_y)
+class ClickerCore:
+    """High-performance click simulation with optimized loop cycles."""
+    
+    def __init__(self, interval: float = 0.01):
+        self.interval = interval
+        self.running = False
+        self._lock = threading.Lock()
 
-def humanized_sleep(min_sec: float, max_sec: float) -> None:
-    """Sleeps for a random duration to mimic human behavior."""
-    time.sleep(random.uniform(min_sec, max_sec))
+    def start_loop(self, action_func: Callable[[], None]) -> None:
+        """Executes click actions using a high-precision timed loop."""
+        self.running = True
+        last_time = time.perf_counter()
+        
+        while self.running:
+            current_time = time.perf_counter()
+            elapsed = current_time - last_time
+            
+            if elapsed >= self.interval:
+                action_func()
+                last_time = current_time
+            else:
+                # Yield CPU slightly to prevent thermal throttling
+                time.sleep(max(0, self.interval - elapsed) * 0.5)
 
-def get_screen_center() -> Tuple[int, int]:
-    """Calculates the center coordinates of the primary display."""
-    width, height = pyautogui.size()
-    return width // 2, height // 2
-
-def safe_move_and_click(x: int, y: int, duration: float = 0.2) -> None:
-    """Moves mouse to coordinates and clicks with duration delay."""
-    pyautogui.moveTo(x, y, duration=duration, tween=pyautogui.easeInOutQuad)
-    pyautogui.click()
+    def stop(self) -> None:
+        """Graceful shutdown of the simulation thread."""
+        with self._lock:
+            self.running = False
 
 if __name__ == '__main__':
-    # Example usage pattern
-    cx, cy = get_screen_center()
-    perform_random_click(cx, cy)
-    humanized_sleep(0.5, 1.5)
+    # Example usage for performance validation
+    def dummy_click():
+        pass
+
+    engine = ClickerCore(interval=0.005)
+    thread = threading.Thread(target=engine.start_loop, args=(dummy_click,))
+    thread.daemon = True
+    thread.start()
