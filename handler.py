@@ -1,66 +1,36 @@
+import logging
 import time
-from typing import Callable, Optional, Tuple
+from typing import Callable, Any
 
+logger = logging.getLogger('python-utils-12')
 
-class ClickHandler:
-    """Handles screen clicking operations based on target coordinates and frequency."""
+class AutoclickerError(Exception):
+    pass
 
-    def __init__(self, click_func: Callable[[int, int], None]) -> None:
-        """Initialize the ClickHandler with a mouse click execution function.
+class ClickLimitExceededError(AutoclickerError):
+    pass
 
-        Args:
-            click_func: Callable that accepts (x, y) coordinates to trigger a click.
-        """
-        self._click_func: Callable[[int, int], None] = click_func
-        self.total_clicks: int = 0
-        self.is_running: bool = False
+def safe_execute(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """Execute an autoclicker action with robust error handling for edge cases."""
+    max_retries = 3
+    delay = 0.1
+    
+    for attempt in range(1, max_retries + 1):
+        try:
+            return func(*args, **kwargs)
+        except (PermissionError, OSError) as e:
+            logger.error(f"System resource error on attempt {attempt}: {e}")
+            if attempt == max_retries:
+                raise AutoclickerError(f"Failed after {max_retries} attempts due to system error: {e}") from e
+            time.sleep(delay * attempt)
+        except Exception as e:
+            logger.exception(f"Unexpected error in autoclicker handler: {e}")
+            raise AutoclickerError(f"Critical failure: {e}") from e
 
-    def execute_single_click(self, target: Tuple[int, int]) -> bool:
-        """Execute a single mouse click at the specified target coordinates.
-
-        Args:
-            target: A tuple containing (x, y) screen pixel coordinates.
-
-        Returns:
-            True if the click was dispatched successfully, False otherwise.
-        """
-        x, y = target
-        if x < 0 or y < 0:
-            return False
-
-        self._click_func(x, y)
-        self.total_clicks += 1
-        return True
-
-    def run_click_burst(
-        self,
-        target: Tuple[int, int],
-        count: int,
-        interval_seconds: float = 0.1,
-    ) -> int:
-        """Perform a rapid sequence of clicks at a given target location.
-
-        Args:
-            target: Tuple of (x, y) pixel coordinates.
-            count: Total number of clicks to attempt.
-            interval_seconds: Delay between clicks in seconds.
-
-        Returns:
-            Total count of successful clicks executed in the burst.
-        """
-        self.is_running = True
-        successful_clicks: int = 0
-
-        for _ in range(count):
-            if not self.is_running:
-                break
-            if self.execute_single_click(target):
-                successful_clicks += 1
-            time.sleep(max(0.0, interval_seconds))
-
-        self.is_running = False
-        return successful_clicks
-
-    def stop(self) -> None:
-        """Stop any active click sequence immediately."""
-        self.is_running = False
+def validate_click_rate(clicks_per_second: float) -> float:
+    """Ensure click rate stays within safe operating boundaries."""
+    if clicks_per_second <= 0:
+        raise ValueError("Click rate must be greater than zero")
+    if clicks_per_second > 100:
+        logger.warning(f"High click rate detected ({clicks_per_second} cps). Hardware strain possible.")
+    return float(clicks_per_second)
