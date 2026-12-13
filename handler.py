@@ -1,36 +1,45 @@
 import logging
+import pyautogui
 import time
-from typing import Callable, Any
 
-logger = logging.getLogger('python-utils-12')
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-class AutoclickerError(Exception):
-    pass
+def safe_click(x: int, y: int, interval: float = 0.1):
+    """
+    Executes a mouse click with boundary and system error handling.
+    """
+    screen_width, screen_height = pyautogui.size()
 
-class ClickLimitExceededError(AutoclickerError):
-    pass
+    try:
+        # Validate coordinates are within screen bounds
+        if not (0 <= x < screen_width and 0 <= y < screen_height):
+            raise ValueError(f"Coordinates ({x}, {y}) outside screen bounds ({screen_width}x{screen_height})")
 
-def safe_execute(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Execute an autoclicker action with robust error handling for edge cases."""
-    max_retries = 3
-    delay = 0.1
-    
-    for attempt in range(1, max_retries + 1):
-        try:
-            return func(*args, **kwargs)
-        except (PermissionError, OSError) as e:
-            logger.error(f"System resource error on attempt {attempt}: {e}")
-            if attempt == max_retries:
-                raise AutoclickerError(f"Failed after {max_retries} attempts due to system error: {e}") from e
-            time.sleep(delay * attempt)
-        except Exception as e:
-            logger.exception(f"Unexpected error in autoclicker handler: {e}")
-            raise AutoclickerError(f"Critical failure: {e}") from e
+        # Perform the click
+        pyautogui.click(x, y)
+        time.sleep(interval)
 
-def validate_click_rate(clicks_per_second: float) -> float:
-    """Ensure click rate stays within safe operating boundaries."""
-    if clicks_per_second <= 0:
-        raise ValueError("Click rate must be greater than zero")
-    if clicks_per_second > 100:
-        logger.warning(f"High click rate detected ({clicks_per_second} cps). Hardware strain possible.")
-    return float(clicks_per_second)
+    except pyautogui.FailSafeException:
+        logger.error("Fail-safe triggered by user. Exiting click sequence.")
+        raise
+    except pyautogui.PyAutoGUIException as e:
+        logger.error(f"PyAutoGUI system error: {e}")
+    except ValueError as e:
+        logger.warning(f"Invalid coordinate attempt: {e}")
+    except Exception as e:
+        logger.exception(f"Unexpected error during click operation: {e}")
+
+def batch_click_handler(coordinates: list):
+    """
+    Processes a sequence of clicks with error boundary checks.
+    """
+    if not isinstance(coordinates, list):
+        logger.error("Input must be a list of coordinate tuples.")
+        return
+
+    for coord in coordinates:
+        if len(coord) != 2:
+            logger.warning(f"Skipping malformed coordinate set: {coord}")
+            continue
+        safe_click(coord[0], coord[1])
