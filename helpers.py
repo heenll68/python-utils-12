@@ -1,44 +1,51 @@
-import time
-import pyautogui
-from typing import Tuple, Optional
+import json
+import os
+from typing import List, Dict, Union
 
-def get_click_coordinates() -> Tuple[int, int]:
-    """Retrieve the current mouse cursor position.
+def validate_click_data(data: Dict[str, Union[int, float]]) -> bool:
+    """Ensures click data contains required numeric fields with non-negative values."""
+    required = ("x", "y", "delay")
+    try:
+        return all(k in data and isinstance(data[k], (int, float)) and data[k] >= 0 for k in required)
+    except (TypeError, KeyError):
+        return False
 
-    Returns:
-        Tuple[int, int]: A tuple containing the x and y coordinates.
+def load_sequence(file_path: str) -> List[Dict[str, Union[int, float]]]:
     """
-    x, y = pyautogui.position()
-    return (int(x), int(y))
-
-def perform_click(x: int, y: int, interval: float = 0.1) -> None:
-    """Execute a mouse click at specified coordinates.
-
-    Args:
-        x: The horizontal coordinate.
-        y: The vertical coordinate.
-        interval: Time in seconds to wait after the click.
+    Reads click sequences from a local JSON file.
+    Returns a list of validated click dictionaries.
     """
-    pyautogui.click(x=x, y=y)
-    time.sleep(interval)
+    if not os.path.exists(file_path):
+        return []
 
-def validate_coordinates(x: int, y: int) -> bool:
-    """Check if coordinates are within screen boundaries.
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            raw_data = json.load(f)
+            if not isinstance(raw_data, list):
+                return []
+            return [item for item in raw_data if validate_click_data(item)]
+    except (json.JSONDecodeError, IOError):
+        return []
 
-    Args:
-        x: The horizontal coordinate.
-        y: The vertical coordinate.
-
-    Returns:
-        bool: True if valid, False otherwise.
+def save_sequence(file_path: str, sequence: List[Dict[str, Union[int, float]]]) -> bool:
     """
-    screen_width, screen_height = pyautogui.size()
-    return 0 <= x <= screen_width and 0 <= y <= screen_height
-
-def wait_for_ready(seconds: int = 3) -> None:
-    """Pause execution to allow user preparation.
-
-    Args:
-        seconds: Duration of the delay in seconds.
+    Persists click sequences to a JSON file for later playback.
+    Returns True if the save operation was successful.
     """
-    time.sleep(seconds)
+    try:
+        # Ensure we only save valid click points
+        clean_sequence = [item for item in sequence if validate_click_data(item)]
+        
+        directory = os.path.dirname(file_path)
+        if directory and not os.path.exists(directory):
+            os.makedirs(directory)
+            
+        with open(file_path, 'w', encoding='utf-8') as f:
+            json.dump(clean_sequence, f, indent=4)
+        return True
+    except (IOError, TypeError, OSError):
+        return False
+
+def calculate_total_time(sequence: List[Dict[str, Union[int, float]]]) -> float:
+    """Calculates total duration of the click sequence in seconds."""
+    return sum(item.get('delay', 0) for item in sequence)
