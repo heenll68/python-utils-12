@@ -1,34 +1,40 @@
-import time
-import logging
+import json
+import os
+from typing import Dict, Any, Optional
 
-def validate_inputs(clicks, interval):
-    """Ensures click count and interval are positive numbers."""
-    if not isinstance(clicks, int) or clicks <= 0:
-        raise ValueError("Click count must be a positive integer")
-    if not isinstance(interval, (int, float)) or interval < 0:
-        raise ValueError("Interval must be a non-negative number")
+def load_click_profile(filepath: str) -> Dict[str, Any]:
+    """Loads autoclicker configuration from JSON file."""
+    if not os.path.exists(filepath):
+        return {"interval": 0.1, "button": "left", "repeats": 0}
+    
+    with open(filepath, 'r') as f:
+        try:
+            return json.load(f)
+        except json.JSONDecodeError:
+            return {}
 
-def run_autoclicker(clicks: int, interval: float):
-    """Main processing loop for executing clicks."""
+def save_click_profile(filepath: str, data: Dict[str, Any]) -> bool:
+    """Persists autoclicker settings to disk."""
     try:
-        validate_inputs(clicks, interval)
-        
-        logging.info(f"Starting autoclicker: {clicks} clicks at {interval}s interval")
-        
-        for i in range(clicks):
-            # Simulating click action
-            print(f"Click action triggered: {i + 1}/{clicks}")
-            
-            if interval > 0:
-                time.sleep(interval)
-                
-    except ValueError as e:
-        logging.error(f"Validation failure: {e}")
-    except KeyboardInterrupt:
-        logging.info("Process interrupted by user")
-    except Exception as e:
-        logging.error(f"Unexpected error: {e}")
+        with open(filepath, 'w') as f:
+            json.dump(data, f, indent=4)
+        return True
+    except IOError:
+        return False
 
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    run_autoclicker(5, 0.5)
+def validate_profile_data(data: Dict[str, Any]) -> bool:
+    """Ensures configuration values are within safe bounds."""
+    required = ['interval', 'button']
+    if not all(k in data for k in required):
+        return False
+    
+    # Validate click interval range
+    if not isinstance(data['interval'], (int, float)) or data['interval'] < 0.01:
+        return False
+        
+    return data['button'] in ['left', 'right', 'middle']
+
+def format_click_stats(clicks: int, duration: float) -> str:
+    """Generates string summary for console output."""
+    cps = clicks / duration if duration > 0 else 0
+    return f"Total Clicks: {clicks} | Avg Speed: {cps:.2f} cps"
