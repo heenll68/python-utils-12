@@ -1,46 +1,41 @@
-# python-utils-12: Advanced Python Autoclicker
+# python-utils-12
 
-`python-utils-12` is a lightweight, high-performance automation tool designed to simulate precise mouse clicks for repetitive tasks. It leverages low-level input hooks to ensure reliable performance across both desktop applications and web interfaces.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-### Features
+A lightweight, high-performance automation utility designed for precise mouse input simulation in Python. This tool provides a robust framework for automating repetitive clicking tasks with sub-millisecond accuracy and customizable timing patterns.
 
-*   **Configurable Intervals:** Set precise click delays in milliseconds to mimic human behavior or maximize speed.
-*   **Dynamic Targeting:** Utilize real-time cursor tracking to automate actions at specific screen coordinates.
-*   **Safety Trigger:** Includes an instant-stop "kill switch" (F9) to terminate execution immediately in emergency scenarios.
-*   **Multi-Button Support:** Toggle between left, right, and middle mouse click emulation via simple configuration.
+### Key Features
+*   **Smart Interval Jitter:** Implements randomized micro-delays between clicks to simulate human-like behavior and bypass basic macro detection algorithms.
+*   **Global Hotkey Binding:** Features responsive event listeners to start, stop, or terminate the clicking process instantly, even when the application is out of focus.
+*   **Precision CPM Control:** Leverages high-resolution system timers to maintain consistent Clicks Per Minute (CPM) during heavy multitasking.
+*   **Configurable Input Modes:** Native support for single-click, double-click, and sustained-hold simulations for all primary mouse buttons.
 
 ### Installation
 
-Ensure you have Python 3.8+ installed. Clone the repository and install the required dependencies:
+Clone the repository and install the necessary low-level input libraries:
 
 ```bash
 git clone https://github.com/Developer/python-utils-12.git
 cd python-utils-12
-pip install -r requirements.txt
+pip install pynput
 ```
 
 ### Usage
 
-To start the autoclicker with default settings, execute the primary script from your terminal:
-
-```bash
-python main.py --interval 0.5 --button left
-```
-
-You can customize the execution behavior using command-line arguments:
+The following example demonstrates how to initialize the clicker with a custom frequency and a designated toggle key.
 
 ```python
-# Example: Infinite clicking at 100ms intervals
-from utils import AutoClicker
+from utils.clicker import CoreClicker
 
-bot = AutoClicker(interval=0.1, button='left')
-bot.start()
+# Initialize with 0.01s interval and 'F6' as the toggle key
+clicker = CoreClicker(delay=0.01, button='left', toggle_key='f6')
+
+# Start the background listener
+clicker.begin_session()
 ```
 
-Press **F9** at any time during execution to stop the automation safely.
+Once the script is running, press **F6** to start clicking at the current cursor position, and press it again to pause the execution.
 
 ### License
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-Distributed under the MIT License. See `LICENSE` for more information.
+This project is licensed under the MIT License. Feel free to use, modify, and distribute it as needed.
