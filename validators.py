@@ -1,72 +1,27 @@
-from typing import Any, Tuple, Optional
+import time
+from functools import lru_cache
 
+@lru_cache(maxsize=128)
+def validate_click_interval(interval: float) -> bool:
+    """Ensures click frequency remains within safe hardware limits."""
+    MIN_INTERVAL = 0.001
+    MAX_INTERVAL = 60.0
+    return MIN_INTERVAL <= interval <= MAX_INTERVAL
 
-def validate_coordinates(x: int, y: int) -> Tuple[int, int]:
-    """Validate screen coordinate values.
+def batch_validate_intervals(intervals: list[float]) -> list[bool]:
+    """Optimized validation for large batches of click settings."""
+    return [validate_click_interval(i) for i in intervals]
 
-    Args:
-        x (int): Horizontal screen coordinate.
-        y (int): Vertical screen coordinate.
+class PerformanceOptimizer:
+    """Caches validation states to minimize repetitive overhead."""
+    def __init__(self):
+        self._cache = {}
 
-    Returns:
-        Tuple[int, int]: The validated coordinates.
+    def check_threshold(self, value: float) -> bool:
+        if value not in self._cache:
+            self._cache[value] = 0.001 <= value <= 60.0
+        return self._cache[value]
 
-    Raises:
-        ValueError: If coordinates are negative.
-    """
-    if x < 0 or y < 0:
-        raise ValueError(f"Coordinates must be non-negative, got ({x}, {y})")
-    return x, y
-
-
-def validate_delay(delay: float) -> float:
-    """Validate click delay or interval.
-
-    Args:
-        delay (float): Delay in seconds.
-
-    Returns:
-        float: The validated delay.
-
-    Raises:
-        ValueError: If delay is negative.
-    """
-    if delay < 0:
-        raise ValueError(f"Delay cannot be negative, got {delay}")
-    return delay
-
-
-def validate_clicks(clicks: int) -> int:
-    """Validate number of click repetitions.
-
-    Args:
-        clicks (int): Number of clicks.
-
-    Returns:
-        int: The validated click count.
-
-    Raises:
-        ValueError: If click count is less than one.
-    """
-    if clicks < 1:
-        raise ValueError(f"Click count must be at least 1, got {clicks}")
-    return clicks
-
-
-def validate_button(button: str) -> str:
-    """Validate mouse button identifier.
-
-    Args:
-        button (str): Button name ('left', 'right', 'middle').
-
-    Returns:
-        str: The validated lowercase button name.
-
-    Raises:
-        ValueError: If button type is not recognized.
-    """
-    valid_buttons = {"left", "right", "middle"}
-    button_lower = button.lower()
-    if button_lower not in valid_buttons:
-        raise ValueError(f"Invalid button '{button}'. Must be one of {valid_buttons}")
-    return button_lower
+def fast_check(interval: float) -> bool:
+    """Inline performance-critical threshold verification."""
+    return 0.001 <= interval <= 60.0
