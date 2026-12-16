@@ -1,30 +1,35 @@
 import json
 import os
-from typing import Any, Dict
 
 DEFAULT_CONFIG = {
-    "click_interval": 0.1,
+    "interval": 0.1,
     "button": "left",
-    "repeat": 0,
-    "random_delay": False
+    "hotkey": "f6",
+    "repeat": True
 }
 
-def load_config(filepath: str = "config.json") -> Dict[str, Any]:
-    """Loads configuration from file or returns defaults."""
-    if not os.path.exists(filepath):
-        return DEFAULT_CONFIG.copy()
+def load_config(filepath: str = "config.json") -> dict:
+    """Loads configuration from file with fallback to defaults."""
+    config = DEFAULT_CONFIG.copy()
+    
+    if os.path.exists(filepath):
+        try:
+            with open(filepath, "r") as f:
+                user_data = json.load(f)
+                config.update(user_data)
+        except (json.JSONDecodeError, IOError):
+            pass
+            
+    return config
 
+def save_config(config: dict, filepath: str = "config.json") -> None:
+    """Persists current configuration to JSON file."""
     try:
-        with open(filepath, "r") as f:
-            user_config = json.load(f)
-            # Merge defaults with user settings
-            config = DEFAULT_CONFIG.copy()
-            config.update(user_config)
-            return config
-    except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG.copy()
+        with open(filepath, "w") as f:
+            json.dump(config, f, indent=4)
+    except IOError:
+        pass
 
-def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
-    """Persists current configuration to disk."""
-    with open(filepath, "w") as f:
-        json.dump(config, f, indent=4)
+if __name__ == "__main__":
+    current_config = load_config()
+    print(f"Loaded config: {current_config}")
