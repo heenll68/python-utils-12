@@ -1,35 +1,46 @@
-import json
-import os
+import logging
 
-DEFAULT_CONFIG = {
-    "interval": 0.1,
-    "button": "left",
-    "hotkey": "f6",
-    "repeat": True
-}
+logger = logging.getLogger("python-utils-12")
 
-def load_config(filepath: str = "config.json") -> dict:
-    """Loads configuration from file with fallback to defaults."""
-    config = DEFAULT_CONFIG.copy()
-    
-    if os.path.exists(filepath):
+class ConfigurationError(ValueError):
+    """Raised when configuration validation fails."""
+    pass
+
+class Config:
+    def __init__(self, interval: float, clicks: int, button: str):
+        self.interval = self._validate_interval(interval)
+        self.clicks = self._validate_clicks(clicks)
+        self.button = self._validate_button(button)
+
+    def _validate_interval(self, value: float) -> float:
         try:
-            with open(filepath, "r") as f:
-                user_data = json.load(f)
-                config.update(user_data)
-        except (json.JSONDecodeError, IOError):
-            pass
+            val = float(value)
+        except (TypeError, ValueError):
+            raise ConfigurationError(f"Interval must be a number, got {type(value).__name__}")
+        
+        if val < 0.01:
+            raise ConfigurationError("Interval must be at least 0.01 seconds")
+        return val
+
+    def _validate_clicks(self, value: int) -> int:
+        try:
+            val = int(value)
+        except (TypeError, ValueError):
+            raise ConfigurationError(f"Clicks must be an integer, got {type(value).__name__}")
             
-    return config
+        if val < -1:
+            raise ConfigurationError("Clicks must be -1 (infinite) or a positive integer")
+        return val
 
-def save_config(config: dict, filepath: str = "config.json") -> None:
-    """Persists current configuration to JSON file."""
-    try:
-        with open(filepath, "w") as f:
-            json.dump(config, f, indent=4)
-    except IOError:
-        pass
+    def _validate_button(self, value: str) -> str:
+        valid_buttons = {"left", "right", "middle"}
+        if not isinstance(value, str) or value.lower() not in valid_buttons:
+            raise ConfigurationError(f"Button must be one of {valid_buttons}, got {value}")
+        return value.lower()
 
-if __name__ == "__main__":
-    current_config = load_config()
-    print(f"Loaded config: {current_config}")
+    def to_dict(self) -> dict:
+        return {
+            "interval": self.interval,
+            "clicks": self.clicks,
+            "button": self.button
+        }
