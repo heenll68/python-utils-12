@@ -1,48 +1,48 @@
-import time
-import logging
-import functools
-from typing import Callable, Any, Type, Tuple
+import json
+import os
+from typing import List, Dict, Any
 
-logger = logging.getLogger(__name__)
-
-
-def retry_network_op(
-    max_retries: int = 3,
-    backoff_factor: float = 1.5,
-    exceptions: Tuple[Type[Exception], ...] = (ConnectionError, TimeoutError, OSError),
-) -> Callable:
+def save_click_profile(filepath: str, clicks: List[Dict[str, Any]]) -> bool:
     """
-    Decorator that retries network operations with exponential backoff.
-    Designed for autoclicker remote config syncs and update checks.
+    Saves a list of click coordinate dictionaries to a JSON file.
+    Each click should contain 'x', 'y', and 'delay'.
     """
-    def decorator(func: Callable) -> Callable:
-        @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            delay = 1.0
-            for attempt in range(1, max_retries + 1):
-                try:
-                    return func(*args, **kwargs)
-                except exceptions as exc:
-                    if attempt == max_retries:
-                        logger.error(
-                            f"Network operation '{func.__name__}' failed after {max_retries} attempts: {exc}"
-                        )
-                        raise
-                    
-                    logger.warning(
-                        f"Attempt {attempt}/{max_retries} for '{func.__name__}' failed ({exc}). Retrying in {delay:.1f}s..."
-                    )
-                    time.sleep(delay)
-                    delay *= backoff_factor
-        return wrapper
-    return decorator
+    try:
+        directory = os.path.dirname(filepath)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+            
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(clicks, f, indent=4)
+        return True
+    except (IOError, TypeError):
+        # Returns false if the file cannot be written or data is not serializable
+        return False
 
+def load_click_profile(filepath: str) -> List[Dict[str, Any]]:
+    """
+    Loads click coordinates from a JSON file.
+    Returns an empty list if file not found or content is invalid.
+    """
+    if not os.path.exists(filepath):
+        return []
 
-@retry_network_op(max_retries=3, backoff_factor=2.0)
-def fetch_remote_config(url: str, timeout: float = 5.0) -> str:
-    """Fetch remote autoclicker configuration or preset data."""
-    import urllib.request
-    
-    req = urllib.request.Request(url, headers={"User-Agent": "AutoClicker-Utils/1.2"})
-    with urllib.request.urlopen(req, timeout=timeout) as response:
-        return response.read().decode("utf-8")
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            
+        if isinstance(data, list) and all(isinstance(i, dict) for i in data):
+            return data
+        return []
+    except (json.JSONDecodeError, IOError):
+        return []
+
+def format_click_data(x: int, y: int, delay: float) -> Dict[str, Any]:
+    """
+    Standardizes the click data format for consistency across the application.
+    """
+    return {
+        "x": int(x),
+        "y": int(y),
+        "delay": round(float(delay), 3)
+    }
