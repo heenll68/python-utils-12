@@ -1,46 +1,31 @@
-import logging
+import json
+import os
 
-logger = logging.getLogger("python-utils-12")
+DEFAULT_CONFIG = {
+    "interval": 0.1,
+    "button": "left",
+    "repeat": 0,
+    "hotkey": "f6"
+}
 
-class ConfigurationError(ValueError):
-    """Raised when configuration validation fails."""
-    pass
+def load_config(filepath: str = "config.json") -> dict:
+    """Load configuration from file or return defaults."""
+    if not os.path.exists(filepath):
+        save_config(DEFAULT_CONFIG, filepath)
+        return DEFAULT_CONFIG
 
-class Config:
-    def __init__(self, interval: float, clicks: int, button: str):
-        self.interval = self._validate_interval(interval)
-        self.clicks = self._validate_clicks(clicks)
-        self.button = self._validate_button(button)
+    try:
+        with open(filepath, "r") as f:
+            config = json.load(f)
+            # Merge with defaults to ensure all keys exist
+            return {**DEFAULT_CONFIG, **config}
+    except (json.JSONDecodeError, IOError):
+        return DEFAULT_CONFIG
 
-    def _validate_interval(self, value: float) -> float:
-        try:
-            val = float(value)
-        except (TypeError, ValueError):
-            raise ConfigurationError(f"Interval must be a number, got {type(value).__name__}")
-        
-        if val < 0.01:
-            raise ConfigurationError("Interval must be at least 0.01 seconds")
-        return val
-
-    def _validate_clicks(self, value: int) -> int:
-        try:
-            val = int(value)
-        except (TypeError, ValueError):
-            raise ConfigurationError(f"Clicks must be an integer, got {type(value).__name__}")
-            
-        if val < -1:
-            raise ConfigurationError("Clicks must be -1 (infinite) or a positive integer")
-        return val
-
-    def _validate_button(self, value: str) -> str:
-        valid_buttons = {"left", "right", "middle"}
-        if not isinstance(value, str) or value.lower() not in valid_buttons:
-            raise ConfigurationError(f"Button must be one of {valid_buttons}, got {value}")
-        return value.lower()
-
-    def to_dict(self) -> dict:
-        return {
-            "interval": self.interval,
-            "clicks": self.clicks,
-            "button": self.button
-        }
+def save_config(config: dict, filepath: str = "config.json") -> None:
+    """Persist configuration to a json file."""
+    try:
+        with open(filepath, "w") as f:
+            json.dump(config, f, indent=4)
+    except IOError as e:
+        print(f"Failed to save configuration: {e}")
