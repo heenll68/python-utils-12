@@ -1,48 +1,42 @@
-import json
-import os
-from typing import List, Dict, Any
+import time
+import random
+import functools
+import logging
 
-def save_click_profile(filepath: str, clicks: List[Dict[str, Any]]) -> bool:
+# Configure logger for network operations
+logger = logging.getLogger("autoclicker.network")
+
+def with_retry(max_tries=3, initial_wait=1.0, backoff=2.0):
     """
-    Saves a list of click coordinate dictionaries to a JSON file.
-    Each click should contain 'x', 'y', and 'delay'.
+    Decorator that implements exponential backoff for network-related tasks.
+    Useful for checking updates or syncing click profiles to the cloud.
     """
-    try:
-        directory = os.path.dirname(filepath)
-        if directory:
-            os.makedirs(directory, exist_ok=True)
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            tries = 0
+            current_wait = initial_wait
             
-        with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(clicks, f, indent=4)
-        return True
-    except (IOError, TypeError):
-        # Returns false if the file cannot be written or data is not serializable
-        return False
-
-def load_click_profile(filepath: str) -> List[Dict[str, Any]]:
-    """
-    Loads click coordinates from a JSON file.
-    Returns an empty list if file not found or content is invalid.
-    """
-    if not os.path.exists(filepath):
-        return []
-
-    try:
-        with open(filepath, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-            
-        if isinstance(data, list) and all(isinstance(i, dict) for i in data):
-            return data
-        return []
-    except (json.JSONDecodeError, IOError):
-        return []
-
-def format_click_data(x: int, y: int, delay: float) -> Dict[str, Any]:
-    """
-    Standardizes the click data format for consistency across the application.
-    """
-    return {
-        "x": int(x),
-        "y": int(y),
-        "delay": round(float(delay), 3)
-    }
+            while tries < max_tries:
+                try:
+                    return func(*args, **kwargs)
+                except (IOError, ConnectionError, TimeoutError) as e:
+                    tries += 1
+                    if tries == max_tries:
+                        logger.error("max retry attempts reached for %s", func.__name__)
+                        raise e
+                    
+                    # Add slight jitter to avoid synchronized retry storms
+                    jitter = random.uniform(0, 0.5)
+                    sleep_duration = current_wait + jitter
+                    
+                    logger.warning(
+                        "attempt %d failed for %s: %s. retrying in %.2fs",
+                        tries, func.__name__, e, sleep_duration
+                    )
+                    
+                    time.sleep(sleep_duration)
+                    current_wait *= backoff
+            return None
+        return wrapper
+    return decorator
